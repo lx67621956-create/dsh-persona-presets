@@ -1,6 +1,6 @@
 {
   "name": "dsh-persona-presets",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "保存多个人格提示词，在对话输入框下方点击切换当前会话的人格；不选择时保持默认人格。",
   "type": "module",

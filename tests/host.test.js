@@ -66,14 +66,10 @@ test('host integration: persona select, prompt injection, default fallback, dele
     assert.equal(switched.sections[0].text, 'You are an AI agent.')
     assert.equal(base.sections[1].text, '默认人格')
 
-    await call(route, 'POST', '/select', { sessionId: session.id, personaId: engineer.id, first: true })
     const ordered = (await assemble(base, { session }, next)).sections.sort((a,b) => a.order - b.order)
     assert.deepEqual(ordered.map(s => s.name), [PERSONA_SECTION, 'harness:identity'])
     assert.equal(ordered[0].text, engineer.prompt)
     assert.equal(base.sections[1].order, 0)
-    await call(route, 'POST', '/select', { sessionId: session.id, personaId: engineer.id, first: false })
-    assert.equal((await assemble(base, { session }, next)).sections[1].order, 0)
-
     // Another session stays on the default persona.
     const other = await assemble(base, { session: { id: 'session-2' } }, next)
     assert.equal(other.sections[1].text, '默认人格')

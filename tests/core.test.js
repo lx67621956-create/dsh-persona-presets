@@ -99,19 +99,20 @@ test('applyPersonaToAssembly returns the same assembly without a persona or with
   const out = applyPersonaToAssembly(assembly, { name: 'X', prompt: 'xx' })
   assert.equal(out.sections.length, 2)
   assert.equal(out.sections[1].name, PERSONA_SECTION)
-  assert.equal(out.sections[1].order, 0)
+  assert.equal(out.sections[1].order, -1001)
 })
 
-test('front placement survives JSON reload and stays isolated from legacy sessions', () => {
+test('legacy placement settings are ignored and repeated assembly is stable', () => {
   const { state, created } = upsertPersona(emptyState(), { name: '翻译', prompt: '只翻译正文。' })
-  const selected = selectSessionPersona(state, 'a', created.id, true).state
-  const saved = selectSessionPersona(selected, 'b', created.id).state
-  const loaded = sanitizeState(JSON.parse(JSON.stringify(saved)))
-  assert.equal(loaded.sessions.a.first, true)
-  assert.equal(loaded.sessions.b.first, undefined)
+  for (const first of [true, false, undefined]) {
+    const saved = selectSessionPersona(state, 'a', created.id).state
+    saved.sessions.a.first = first
+    const loaded = sanitizeState(JSON.parse(JSON.stringify(saved)))
+    assert.equal(loaded.sessions.a.personaId, created.id)
+    assert.equal(loaded.sessions.a.first, undefined)
+  }
   const base = { sections: [{ name: 'harness:identity', order: -3000, text: 'identity' }] }
-  const result = applyPersonaToAssembly(base, created, loaded.sessions.a.first)
+  const result = applyPersonaToAssembly(base, created)
   assert.equal(result.sections[1].order, -3001)
-  assert.equal(base.sections.length, 1)
-  assert.equal(selectSessionPersona(loaded, 'a', null).state.sessions.a, undefined)
+  assert.deepEqual(applyPersonaToAssembly(result, created), result)
 })
