@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Persona presets",
+    "description": "Save persona prompts and switch the current session's persona with one click below the composer. Leave it alone to keep the default persona. Manage them in Settings → Persona presets."
+  }
+}

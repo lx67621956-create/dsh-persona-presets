@@ -1,0 +1,4 @@
+# dsh-persona-presets bundle patch.
+- insert:
+    - id: persona-presets
+      name: dsh-persona-presets
