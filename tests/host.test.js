@@ -70,12 +70,30 @@ test('host integration: persona select, prompt injection, default fallback, dele
     assert.deepEqual(ordered.map(s => s.name), [PERSONA_SECTION, 'harness:identity'])
     assert.equal(ordered[0].text, engineer.prompt)
     assert.equal(base.sections[1].order, 0)
+    const stream = listeners.get('llm/stream')
+    const check = async () => (await call(route, 'GET', '/check?sessionId=session-1')).json.value
+    const options = { sessionId: session.id, messages: [{ role: 'user', content: engineer.prompt }] }
+    assert.equal((await check()).found, null)
+    assert.equal(stream(options, () => 42), 42)
+    assert.equal((await check()).found, false)
+    const system = text => ({ role: 'system', content: [{ type: 'text', text }],
+      source: { sections: [{ name: PERSONA_SECTION, state: 'active', contentIndex: 0 }] } })
+    options.messages.unshift(system(ordered[0].text))
+    stream(options, () => {})
+    stream({ ...options, purpose: 'title', messages: [] }, () => {})
+    assert.equal((await check()).found, true)
+    assert.equal('prompt' in await check(), false)
+    options.messages.push(system('another persona'))
+    stream(options, () => {})
+    assert.equal((await check()).found, false)
+
     // Another session stays on the default persona.
     const other = await assemble(base, { session: { id: 'session-2' } }, next)
     assert.equal(other.sections[1].text, '默认人格')
 
     // Switch to the second persona, then back to default.
     await call(route, 'POST', '/select', { sessionId: 'session-1', personaId: poet.id })
+    assert.equal((await check()).found, null)
     assert.equal((await assemble(base, { session }, next)).sections[1].text, '你是一位诗人。')
     await call(route, 'POST', '/select', { sessionId: 'session-1', personaId: null })
     assert.equal((await assemble(base, { session }, next)).sections[1].text, '默认人格')
